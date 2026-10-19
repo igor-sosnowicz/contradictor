@@ -1,7 +1,6 @@
 """XGBoost model for claim-evidence pair extraction."""
 
 import pickle
-from pathlib import Path
 from typing import override
 
 import numpy as np
@@ -33,11 +32,6 @@ class XGBoostEvidenceExtractor(BaseXGBoostExtractor):
     - tuning the classification threshold.
     """
 
-    @property
-    def PATH_TO_MODEL(self) -> Path:  # noqa: N802 - Name kept for base-class symmetry.
-        """Path to the persisted model, resolved at use time."""
-        return paths.model_path("xgboost_evidence_extractor.pkl")
-
     def __init__(
         self,
         dataset: ArgumentDetectionDataset,
@@ -58,6 +52,7 @@ class XGBoostEvidenceExtractor(BaseXGBoostExtractor):
             model_name="xgboost_evidence_extractor.json",
             proof_of_concept_mode=proof_of_concept_mode,
         )
+        self.path_to_model = paths.model_path("xgboost_evidence_extractor.pkl")
 
     def _get_max_samples(self) -> int:
         """
@@ -145,8 +140,11 @@ class XGBoostEvidenceExtractor(BaseXGBoostExtractor):
         )
         self._save_training_metrics()
         self._model = model
-        with self.PATH_TO_MODEL.open("wb") as file:
-            pickle.dump(model, file)
+        with self.path_to_model.open("wb") as file:
+            pickle.dump(
+                model,
+                file,
+            )
         return model
 
     async def extract_evidence(
@@ -298,7 +296,7 @@ class XGBoostEvidenceExtractor(BaseXGBoostExtractor):
 
     @override
     def _load_model(self) -> XGBClassifier | None:
-        if self.PATH_TO_MODEL.exists():
-            with self.PATH_TO_MODEL.open("rb") as file:
+        if self.path_to_model.exists():
+            with self.path_to_model.open("rb") as file:
                 return pickle.load(file)  # noqa: S301, Loaded only from trusted sources.
         return super()._load_model()
