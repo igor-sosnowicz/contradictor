@@ -97,6 +97,8 @@ class SpacyStyleExtractor(StyleExtractor):
         completed_process = await asyncio.create_subprocess_exec(
             uv_path,
             "run",
+            "--no-sync",
+            "--no-dev",
             "spacy",
             "validate",
             stdout=asyncio.subprocess.PIPE,
@@ -109,7 +111,15 @@ class SpacyStyleExtractor(StyleExtractor):
         logger.debug(
             f"SpaCy model {self._spacy_model} is missing. The model will be downloaded."
         )
-        download_command = [uv_path, "run", "spacy", "download", self._spacy_model]
+        download_command = [
+            uv_path,
+            "run",
+            "--no-sync",
+            "--no-dev",
+            "spacy",
+            "download",
+            self._spacy_model,
+        ]
         logger.debug(f"SpaCy model download starts: {' '.join(download_command)}")
         process = await asyncio.create_subprocess_exec(*download_command)
         _, stderr = await process.communicate()
