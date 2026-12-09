@@ -20,6 +20,7 @@ from src.argument_detection.xgboost_evidence_extractor import (
 )
 from src.data_models.abstract.configuration import ConfigurationValue
 from src.data_models.data_models import Argument
+from src.utils.logger import logger
 
 
 class ClaimEvidenceExtractor(ArgumentExtractor):
@@ -72,6 +73,13 @@ class ClaimEvidenceExtractor(ArgumentExtractor):
             list[str]
         ] = await self._claim_extractor.extract_claims_batch(texts)
 
+        total_claims = sum(len(claims) for claims in all_docs_claims)
+        logger.debug(
+            "Claim extraction: found {} claim(s) across {} document(s).",
+            total_claims,
+            len(texts),
+        )
+
         flat_claims: list[str] = []
         flat_texts: list[str] = []
         doc_indices: list[int] = []
@@ -90,6 +98,13 @@ class ClaimEvidenceExtractor(ArgumentExtractor):
         ] = await self._evidence_extractor.extract_evidence_batch(
             claims=flat_claims,
             texts=flat_texts,
+        )
+
+        total_evidences = sum(len(evidences) for evidences in flat_evidences)
+        logger.debug(
+            "Evidence extraction: found {} evidence sentence(s) for {} claim(s).",
+            total_evidences,
+            len(flat_claims),
         )
 
         results: list[list[Argument]] = [[] for _ in texts]
