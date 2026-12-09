@@ -58,4 +58,6 @@ async def test_contradictor_pipeline() -> None:
     assert isinstance(results, ContradictOutput)
     if results:
         for result in results.pairs:
-            assert result is ArgumentWithCounterarguments
+            # `isinstance(...)` could succeed for subclasses.
+            # We want to have exactly this type.
+            assert type(result) is ArgumentWithCounterarguments

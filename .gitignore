@@ -19,6 +19,7 @@ htmlcov/
 
 # Data
 data/
+benchmark_results/*
 
 # Cache
 .cache/

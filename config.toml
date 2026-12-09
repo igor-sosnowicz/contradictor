@@ -5,3 +5,5 @@ counterargument_candidates_limit = 100
 log_level = "debug"
 
 reference_text_max_characters = 50_000
+
+max_nli_merge_pairs = 1000
