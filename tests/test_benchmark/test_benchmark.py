@@ -46,6 +46,15 @@ def perfect_case() -> tuple[GoldenDataset, BenchmarkMetrics, ContradictorOutput]
         pair_level_precision=1.0,
         pair_level_recall=1.0,
         pair_level_f1=1.0,
+        relaxed_iou_threshold=0.5,
+        IoU_for_argument_extraction_relaxed=1.0,
+        argument_level_precision_relaxed=1.0,
+        argument_level_recall_relaxed=1.0,
+        argument_level_f1_relaxed=1.0,
+        pair_level_precision_relaxed=1.0,
+        pair_level_recall_relaxed=1.0,
+        pair_level_f1_relaxed=1.0,
+        IoU_for_argument_extraction_relaxed_bigram=1.0,
     )
     return dataset, metrics, predicted
 
@@ -86,6 +95,15 @@ def partial_case() -> tuple[GoldenDataset, BenchmarkMetrics, ContradictorOutput]
         pair_level_precision=0.5,
         pair_level_recall=0.5,
         pair_level_f1=0.5,
+        relaxed_iou_threshold=0.5,
+        IoU_for_argument_extraction_relaxed=0.5,
+        argument_level_precision_relaxed=0.75,
+        argument_level_recall_relaxed=0.6,
+        argument_level_f1_relaxed=2 / 3,
+        pair_level_precision_relaxed=0.5,
+        pair_level_recall_relaxed=0.5,
+        pair_level_f1_relaxed=0.5,
+        IoU_for_argument_extraction_relaxed_bigram=0.5,
     )
     return dataset, metrics, predicted
 
@@ -126,6 +144,15 @@ def mixed_case() -> tuple[GoldenDataset, BenchmarkMetrics, ContradictorOutput]:
         pair_level_precision=0.5,
         pair_level_recall=1 / 3,
         pair_level_f1=0.4,
+        relaxed_iou_threshold=0.5,
+        IoU_for_argument_extraction_relaxed=0.25,
+        argument_level_precision_relaxed=0.5,
+        argument_level_recall_relaxed=1 / 3,
+        argument_level_f1_relaxed=0.4,
+        pair_level_precision_relaxed=0.5,
+        pair_level_recall_relaxed=1 / 3,
+        pair_level_f1_relaxed=0.4,
+        IoU_for_argument_extraction_relaxed_bigram=0.25,
     )
     return dataset, metrics, predicted
 
@@ -152,3 +179,72 @@ def test_calculating_metrics(
     assert calculated_metrics.model_dump() == pytest.approx(
         expected_metrics.model_dump()
     )
+
+
+def test_robustness_to_modifying_original_text() -> None:
+    """Test if the metrics scorer penalises modifying original text."""
+    argument_a = _framed_argument(
+        claim="The economy grew fast because of the new policy.",
+        evidence="The central bank published a note yesterday.",
+    )
+    argument_b = _framed_argument(
+        claim="Hiring slowed in the manufacturing sector.",
+        evidence="The labor report showed fewer new jobs.",
+    )
+    argument_a_modified = _framed_argument(
+        claim="The stock market crashed yesterday because of bad news.",
+        evidence="The central bank published a note yesterday.",
+    )
+
+    dataset = GoldenDataset(
+        raw_texts={},
+        version="0.1",
+        arguments=[argument_a, argument_b],
+        paired_arguments=[(argument_a, argument_b)],
+    )
+    predicted = [(argument_a_modified, argument_b)]
+    benchmark = Benchmark(dataset)
+    metrics = benchmark.calculate_metrics(predicted=predicted)
+
+    expected_recall = 0.5
+    # Strict matching: exact text differs, so the modified argument does not match.
+    assert metrics.argument_level_recall == expected_recall
+    assert metrics.pair_level_recall == 0.0
+    # Relaxed matching: the modified claim has token IoU below 0.5 with the original,
+    # so the modified argument still does not match under relaxed matching.
+    assert metrics.argument_level_recall_relaxed == expected_recall
+    assert metrics.pair_level_recall_relaxed == 0.0
+
+
+def test_robustness_to_confusing_claim_with_evidence() -> None:
+    """Test if the metrics scoring penalises confusing claim with evidence."""
+    argument_a = _framed_argument(
+        claim="Interest rates fell last month.",
+        evidence="The central bank published a note yesterday.",
+    )
+    argument_b = _framed_argument(
+        claim="Hiring slowed in the manufacturing sector.",
+        evidence="The labor report showed fewer new jobs.",
+    )
+    argument_a_confused = _framed_argument(
+        claim="The central bank published a note yesterday.",
+        evidence="Interest rates fell last month.",
+    )
+
+    dataset = GoldenDataset(
+        raw_texts={},
+        version="0.1",
+        arguments=[argument_a, argument_b],
+        paired_arguments=[(argument_a, argument_b)],
+    )
+    predicted = [(argument_a_confused, argument_b)]
+    benchmark = Benchmark(dataset)
+    metrics = benchmark.calculate_metrics(predicted=predicted)
+
+    expected_recall = 0.5
+    # Confusing claim with evidence gives token IoU 0.0 for both halves,
+    # so the argument does not match under relaxed matching.
+    assert metrics.argument_level_recall == expected_recall
+    assert metrics.pair_level_recall == 0.0
+    assert metrics.argument_level_recall_relaxed == expected_recall
+    assert metrics.pair_level_recall_relaxed == 0.0

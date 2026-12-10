@@ -25,6 +25,9 @@ async def perform_benchmark() -> BenchmarkMetrics:
     """
     Perform a benchmark of Contradictor against the Golden Dataset.
 
+    The resulting BenchmarkMetrics (and the saved results JSON) include both
+    strict (exact-match) and relaxed (token-IoU) metric pairs side by side.
+
     Returns:
         BenchmarkMetrics: Metrics achieved by Contradictor.
     """
@@ -69,7 +72,8 @@ def _save_results(
     Args:
         contradictor (ContradictorPipeline): Pipeline used to achieve provided metrics.
         metrics (BenchmarkMetrics): Metrics achieved during the benchmark on given
-            a dataset.
+            a dataset. Includes both strict and relaxed metric fields (relaxed
+            metrics are computed with the configured IoU threshold).
         golden_dataset_version (str): The version of a golden dataset.
         start_datetime (datetime): Moment when the benchmark run started.
     """

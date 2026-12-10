@@ -33,15 +33,15 @@ class XGBoostTrainingConfig(BaseModel):
     objective: str = "binary:logistic"
     eval_metric: str = "logloss"
 
-    random_state: int = 42
+    random_state: int | None = None
     n_jobs: int = -1
 
 
 class ThresholdConfig(BaseModel):
     """Classification thresholds."""
 
-    claim: float = Field(default=0.45, ge=0, le=1)
-    evidence: float = Field(default=0.35, ge=0, le=1)
+    claim: float = Field(default=0.20, ge=0, le=1)
+    evidence: float = Field(default=0.40, ge=0, le=1)
 
 
 class OptunaConfig(BaseModel):
@@ -50,7 +50,7 @@ class OptunaConfig(BaseModel):
     n_trials: int = Field(default=50, ge=1)
     cv_folds: int = Field(default=5, ge=2)
     n_jobs: int = Field(default=4)
-    seed: int = 42
+    seed: int | None = None
     n_estimators_min: int = Field(default=100, ge=1)
     n_estimators_max: int = Field(default=1000, ge=1)
     n_estimators_step: int = Field(default=100, ge=1)
@@ -71,7 +71,7 @@ class DatasetConfig(BaseModel):
     evidence_proof_of_concept_max_samples: int = Field(default=1_000, ge=1)
     test_size: float = Field(default=0.2, gt=0, lt=1)
     val_size: float = Field(default=0.5, gt=0, lt=1)
-    random_state: int = Field(default=42)
+    random_state: int | None = None
     negative_sample_frac: float = Field(default=1.0, gt=0, le=1)
 
 

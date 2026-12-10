@@ -40,7 +40,7 @@ MLPEncoder.validate_layers
 StyledFramedArgument._coerce_style_vector
 
 # Pydantic calls those methods during an object serialisation.
-StyledFramedArgument._serialize_style_vector
+StyledFramedArgument._serialise_style_vector
 
 # Remove after implementing `get_configuration`.
 MLPEncoder.get_configuration
@@ -54,6 +54,16 @@ argument_level_f1
 pair_level_precision
 pair_level_recall
 pair_level_f1
+
+# Relaxed benchmark metrics populated via **relaxed dict unpacking.
+IoU_for_argument_extraction_relaxed
+IoU_for_argument_extraction_relaxed_bigram
+argument_level_precision_relaxed
+argument_level_recall_relaxed
+argument_level_f1_relaxed
+pair_level_precision_relaxed
+pair_level_recall_relaxed
+pair_level_f1_relaxed
 
 # Entry points invoked externally via a CLI.
 start_api

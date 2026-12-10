@@ -22,6 +22,15 @@ def _make_metrics() -> BenchmarkMetrics:
         pair_level_precision=1.0,
         pair_level_recall=1.0,
         pair_level_f1=1.0,
+        relaxed_iou_threshold=0.5,
+        IoU_for_argument_extraction_relaxed=1.0,
+        argument_level_precision_relaxed=1.0,
+        argument_level_recall_relaxed=1.0,
+        argument_level_f1_relaxed=1.0,
+        pair_level_precision_relaxed=1.0,
+        pair_level_recall_relaxed=1.0,
+        pair_level_f1_relaxed=1.0,
+        IoU_for_argument_extraction_relaxed_bigram=1.0,
     )
 
 

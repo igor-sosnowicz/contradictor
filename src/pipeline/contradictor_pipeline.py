@@ -18,6 +18,7 @@ from src.data_models.data_models import (
 )
 from src.pipeline.config import PipelineConfiguration
 from src.utils.logger import logger
+from src.utils.timer import Timer
 
 
 class ContradictorPipeline:
@@ -75,16 +76,21 @@ class ContradictorPipeline:
             arguments=arguments, counterarguments=potential_counterarguments
         )
 
-        framed_arguments = self._pipes.argument_framer.frame(arguments)
-        framed_potential_counterarguments = self._pipes.argument_framer.frame(
-            potential_counterarguments
-        )
+        with Timer(f"Framing {len(arguments)} arguments"):
+            framed_arguments = self._pipes.argument_framer.frame(arguments)
+        with Timer(
+            f"Framing {len(potential_counterarguments)} potential counterarguments"
+        ):
+            framed_potential_counterarguments = self._pipes.argument_framer.frame(
+                potential_counterarguments
+            )
 
-        matched_arguments = await self._process_all_frames(
-            frames=tuple(InterpretativeFrame),
-            framed_arguments=framed_arguments,
-            framed_counterarguments=framed_potential_counterarguments,
-        )
+        with Timer("Matching counterarguments to arguments across all frames"):
+            matched_arguments = await self._process_all_frames(
+                frames=tuple(InterpretativeFrame),
+                framed_arguments=framed_arguments,
+                framed_counterarguments=framed_potential_counterarguments,
+            )
         logger.info("Matching counterarguments to arguments completed.")
         return ContradictOutput(pairs=matched_arguments)
 
@@ -133,6 +139,30 @@ class ContradictorPipeline:
 
         return configuration
 
+    def _limit_arguments_for_nli(
+        self, arguments: list[Argument], claims_of_counterarguments: list[str]
+    ) -> tuple[list[Argument], int]:
+        """Limit arguments to stay within the NLI merge pair budget."""
+        nli_pair_count = len(arguments) * len(claims_of_counterarguments)
+        if nli_pair_count > config.max_nli_merge_pairs:
+            max_arguments = max(
+                1, config.max_nli_merge_pairs // len(claims_of_counterarguments)
+            )
+            dropped = len(arguments) - max_arguments
+            logger.warning(
+                "NLI merge pair count {nli_pair_count} exceeds limit {limit}; "
+                "dropping {dropped} argument(s), keeping first {max_arguments} of "
+                "{total_arguments}.",
+                nli_pair_count=nli_pair_count,
+                limit=config.max_nli_merge_pairs,
+                dropped=dropped,
+                max_arguments=max_arguments,
+                total_arguments=len(arguments),
+            )
+            arguments = arguments[:max_arguments]
+            nli_pair_count = len(arguments) * len(claims_of_counterarguments)
+        return arguments, nli_pair_count
+
     async def _merge_claims(
         self, arguments: list[Argument], counterarguments: list[Argument]
     ) -> list[Argument]:
@@ -148,11 +178,14 @@ class ContradictorPipeline:
             claim.claim for claim in counterarguments
         ]
 
-        # A single batched call lets forward pass over all pairs.
-        nli_results_by_argument = await self._pipes.nli(
-            reference_texts=[argument.claim for argument in arguments],
-            other_texts=claims_of_counterarguments,
+        arguments, nli_pair_count = self._limit_arguments_for_nli(
+            arguments, claims_of_counterarguments
         )
+        with Timer(f"NLI inference on {nli_pair_count} argument-counterargument pairs"):
+            nli_results_by_argument = await self._pipes.nli(
+                reference_texts=[argument.claim for argument in arguments],
+                other_texts=claims_of_counterarguments,
+            )
 
         merged_potential_counterarguments: list[Argument] = []
         for argument, nli_results in zip(
@@ -246,26 +279,45 @@ class ContradictorPipeline:
             return []
 
         logger.debug("Style vectors extraction started.")
-        framed_and_styled_counterarguments = await self._extract_style(
-            shared_frame_counterarguments
-        )
-        framed_and_styled_arguments = await self._extract_style(shared_frame_arguments)
+        with Timer(
+            f"Style extraction for {len(shared_frame_counterarguments)} "
+            f"counterarguments (frame={frame})"
+        ):
+            framed_and_styled_counterarguments = await self._extract_style(
+                shared_frame_counterarguments
+            )
+        with Timer(
+            f"Style extraction for {len(shared_frame_arguments)} arguments "
+            f"(frame={frame})"
+        ):
+            framed_and_styled_arguments = await self._extract_style(
+                shared_frame_arguments
+            )
         logger.debug("Style vectors extracted.")
 
         logger.debug("Representation encoding has started.")
-        arguments_representation = await self._pipes.encoder(
-            framed_and_styled_arguments
-        )
-        counterarguments_representation = await self._pipes.encoder(
-            framed_and_styled_counterarguments
-        )
+        with Timer(f"Encoding {len(shared_frame_arguments)} arguments (frame={frame})"):
+            arguments_representation = await self._pipes.encoder(
+                framed_and_styled_arguments
+            )
+        with Timer(
+            f"Encoding {len(shared_frame_counterarguments)} counterarguments "
+            f"(frame={frame})"
+        ):
+            counterarguments_representation = await self._pipes.encoder(
+                framed_and_styled_counterarguments
+            )
         logger.debug("Representation encoding has finished.")
 
         logger.debug("Matching counterarguments with arguments has started.")
-        indices_by_argument = await self._pipes.vector_search.max_distance(
-            references=arguments_representation,
-            other=counterarguments_representation,
-        )
+        with Timer(
+            f"Vector search: {len(shared_frame_arguments)} references x "
+            f"{len(shared_frame_counterarguments)} candidates (frame={frame})"
+        ):
+            indices_by_argument = await self._pipes.vector_search.max_distance(
+                references=arguments_representation,
+                other=counterarguments_representation,
+            )
         output = [
             ArgumentWithCounterarguments(
                 argument=argument,
