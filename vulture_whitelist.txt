@@ -78,3 +78,7 @@ requires_grad
 Any
 check_health
 find_contradictions
+
+# Used by get_configuration to expose stored model metrics.
+BaseXGBoostExtractor.get_training_metrics
+setup_logging
