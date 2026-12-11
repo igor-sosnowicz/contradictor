@@ -6,9 +6,9 @@ type ConfigurationValue = (
     str
     | float
     | int
-    | bool
     | Path
-    | None
     | tuple[str, ...]
+    | list["ConfigurationValue"]
     | dict[str, "ConfigurationValue"]
+    | None
 )

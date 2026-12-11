@@ -89,6 +89,22 @@ class XGBoostClaimExtractor(BaseXGBoostExtractor):
         )
 
         model.fit(X, y)
+
+        X_train = X
+        y_train = y.to_numpy()
+
+        test_df = self._dataset.get_claim_split(
+            SubsetName.TESTING,
+        )
+        X_test = self._embedder.embed(test_df["sentence"].astype(str).tolist())
+        y_test = test_df["is_claim"].astype("int32").to_numpy()
+        self._log_model_metrics(
+            model=model,
+            train_data=(X_train, y_train),
+            test_data=(X_test, y_test),
+            threshold=self._config.threshold.claim,
+        )
+        self._save_training_metrics()
         self._save_model(model)
         return model
 

@@ -1,5 +1,6 @@
 """Base functionality for XGBoost extractors."""
 
+import json
 from abc import abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar, override
@@ -13,6 +14,7 @@ from xgboost import XGBClassifier
 from src.argument_detection.argument_detection_dataset import (
     ArgumentDetectionDataset,
 )
+from src.argument_detection.metrics import log_classification_metrics
 from src.argument_detection.spacy_embedder import SpacyEmbedder
 from src.configuration import config
 from src.data_models.abstract.configurable import ConfigurationProvider
@@ -57,13 +59,14 @@ class BaseXGBoostExtractor[ModelType](ConfigurationProvider):  # pylint: disable
         self._model: ModelType | None = None
         self._embedder = SpacyEmbedder()
         self._model_name = model_name
+        self._training_metrics: dict[str, dict[str, ConfigurationValue]] = {}
 
         self._get_model_path().parent.mkdir(
             parents=True,
             exist_ok=True,
         )
 
-        self._max_samples = self._get_max_samples() if proof_of_concept_mode else 0
+        self._max_samples = self._get_max_samples() if proof_of_concept_mode else None
 
     def _get_model_path(self) -> Path:
         """Generate path to the model file dynamically."""
@@ -182,6 +185,7 @@ class BaseXGBoostExtractor[ModelType](ConfigurationProvider):  # pylint: disable
             return
         self._model = self._load_model()
         if self._model is not None:
+            self._load_training_metrics()
             return
         if not train_if_missing:
             raise RuntimeError("Model does not exist.")
@@ -270,6 +274,10 @@ class BaseXGBoostExtractor[ModelType](ConfigurationProvider):  # pylint: disable
             "model_name": self._model_name,
             "model_path": str(self._get_model_path()),
             "proof_of_concept_max_samples": self._max_samples,
+            "training_metrics": {
+                split: dict(metrics)
+                for split, metrics in self._training_metrics.items()
+            },
             "config": self._config.model_dump(
                 mode="json",
                 exclude={
@@ -289,3 +297,62 @@ class BaseXGBoostExtractor[ModelType](ConfigurationProvider):  # pylint: disable
                 },
             ),
         }
+
+    def _log_model_metrics(
+        self,
+        model: XGBClassifier,
+        train_data: tuple[np.ndarray, np.ndarray],
+        test_data: tuple[np.ndarray, np.ndarray],
+        threshold: float,
+    ) -> None:
+        """Calculate and log train and test classification metrics."""
+        x_train, y_train = train_data
+        x_test, y_test = test_data
+
+        train_probabilities = model.predict_proba(x_train)[:, 1]
+        test_probabilities = model.predict_proba(x_test)[:, 1]
+
+        self._training_metrics = {
+            "train": log_classification_metrics(
+                name=f"{self._model_name} - TRAIN",
+                y_true=y_train,
+                probabilities=train_probabilities,
+                threshold=threshold,
+            ),
+            "test": log_classification_metrics(
+                name=f"{self._model_name} - TEST",
+                y_true=y_test,
+                probabilities=test_probabilities,
+                threshold=threshold,
+            ),
+        }
+
+    def get_training_metrics(
+        self,
+    ) -> dict[str, dict[str, ConfigurationValue]]:
+        """Return stored classification metrics for the training and test sets."""
+        return {
+            split: metrics.copy() for split, metrics in self._training_metrics.items()
+        }
+
+    def _get_metrics_path(self) -> Path:
+        """Generate path to the model metrics file."""
+        return self._get_model_path().with_suffix(".metrics.json")
+
+    def _save_training_metrics(self) -> None:
+        """Persist training metrics."""
+        metrics_path = self._get_metrics_path()
+
+        with metrics_path.open("w", encoding="utf-8") as file:
+            json.dump(self._training_metrics, file, indent=2)
+
+    def _load_training_metrics(self) -> None:
+        """Load persisted training metrics."""
+        metrics_path = self._get_metrics_path()
+
+        if not metrics_path.exists():
+            self._training_metrics = {}
+            return
+
+        with metrics_path.open("r", encoding="utf-8") as file:
+            self._training_metrics = json.load(file)
