@@ -34,12 +34,12 @@ class TrainingConfig(BaseModel):
         gt=0.0,
         lt=10.0,
     )
-    max_samples_per_split: Annotated[int, RetrainIfChanged] = Field(
-        default=0,
-        ge=0,
+    max_samples_per_split: Annotated[int | None, RetrainIfChanged] = Field(
+        default=None,
+        ge=1,
         description=(
             "Maximum number of samples per dataset split. "
-            "0 means all samples. Affects the trained model."
+            "None means all samples. Affects the trained model."
         ),
     )
     # Below parameters do NOT require re-training after changing.

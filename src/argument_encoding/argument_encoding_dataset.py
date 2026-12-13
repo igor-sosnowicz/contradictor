@@ -445,7 +445,11 @@ class ArgumentEncodingDataset(Dataset):
     def _argument_text(claim: str, evidence: str) -> str:
         return f"{claim} {evidence}"
 
-    def get_split(self, split: SubsetName, max_samples: int = 0) -> pd.DataFrame:
+    def get_split(
+        self,
+        split: SubsetName,
+        max_samples: int | None = None,
+    ) -> pd.DataFrame:
         """
         Get data for a given split.
 
@@ -453,8 +457,8 @@ class ArgumentEncodingDataset(Dataset):
 
         Args:
             split (SubsetName): Split for which data should be provided.
-            max_samples (int, optional): Maximum number of samples to return.
-                If set to 0, all samples are returned. Defaults to 0.
+            max_samples (int | None): Maximum number of samples to return.
+                If None, all samples are returned. Defaults to None.
 
         Raises:
             NotPreparedError: Raised if the dataset was not prepared (`prepare()`)

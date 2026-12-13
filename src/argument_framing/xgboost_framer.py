@@ -68,7 +68,7 @@ class XGBoostFrameClassifier(ArgumentFramer):
         self._dataset = dataset
         self.config = configuration or XGBoostConfig()
 
-        self._max_samples: Final = 1000 if proof_of_concept_mode else 0
+        self._max_samples: Final[int | None] = 1000 if proof_of_concept_mode else None
 
     @override
     def _load(self) -> XGBClassifier | None:
@@ -179,7 +179,7 @@ class XGBoostFrameClassifier(ArgumentFramer):
         return framed_arguments
 
     @property
-    def max_samples(self) -> int:
+    def max_samples(self) -> int | None:
         """Get the maximum number of samples allowed for training."""
         return self._max_samples
 

@@ -66,7 +66,9 @@ class BaseXGBoostExtractor[ModelType](ConfigurationProvider):  # pylint: disable
             exist_ok=True,
         )
 
-        self._max_samples = self._get_max_samples() if proof_of_concept_mode else None
+        self._max_samples: int | None = (
+            self._get_max_samples() if proof_of_concept_mode else None
+        )
 
     def _get_model_path(self) -> Path:
         """Generate path to the model file dynamically."""
@@ -314,25 +316,17 @@ class BaseXGBoostExtractor[ModelType](ConfigurationProvider):  # pylint: disable
 
         self._training_metrics = {
             "train": log_classification_metrics(
-                name=f"{self._model_name} - TRAIN",
+                name=f"{self._model_name} - train",
                 y_true=y_train,
                 probabilities=train_probabilities,
                 threshold=threshold,
             ),
             "test": log_classification_metrics(
-                name=f"{self._model_name} - TEST",
+                name=f"{self._model_name} - test",
                 y_true=y_test,
                 probabilities=test_probabilities,
                 threshold=threshold,
             ),
-        }
-
-    def get_training_metrics(
-        self,
-    ) -> dict[str, dict[str, ConfigurationValue]]:
-        """Return stored classification metrics for the training and test sets."""
-        return {
-            split: metrics.copy() for split, metrics in self._training_metrics.items()
         }
 
     def _get_metrics_path(self) -> Path:
@@ -341,10 +335,8 @@ class BaseXGBoostExtractor[ModelType](ConfigurationProvider):  # pylint: disable
 
     def _save_training_metrics(self) -> None:
         """Persist training metrics."""
-        metrics_path = self._get_metrics_path()
-
-        with metrics_path.open("w", encoding="utf-8") as file:
-            json.dump(self._training_metrics, file, indent=2)
+        with self._get_metrics_path().open("w", encoding="utf-8") as file:
+            json.dump(self._training_metrics, file, indent=4)
 
     def _load_training_metrics(self) -> None:
         """Load persisted training metrics."""

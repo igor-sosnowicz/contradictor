@@ -30,14 +30,18 @@ class Dataset(ConfigurationProvider):
         self.random_seed = random_seed
         self.file_extension = file_extension
 
-    def get_split(self, split: SubsetName, max_samples: int = 0) -> pd.DataFrame:
+    def get_split(
+        self,
+        split: SubsetName,
+        max_samples: int | None = None,
+    ) -> pd.DataFrame:
         """
         Get a prepared dataset split.
 
         Args:
             split (SubsetName): Name of the dataset split to retrieve.
-            max_samples (int, optional): Maximum number of samples to return.
-                If set to 0, all samples are returned. Defaults to 0.
+            max_samples (int | None): Maximum number of samples to return.
+                If None, all samples are returned. Defaults to None.
 
         Returns:
             pd.DataFrame: DataFrame containing the requested dataset split.
@@ -53,7 +57,7 @@ class Dataset(ConfigurationProvider):
             )
         subset_file = self._splits_path / f"{split.value}.{self.file_extension}"
         df = pd.read_csv(subset_file)
-        if max_samples != 0:
+        if max_samples is not None:
             df = df.sample(
                 n=min(max_samples, len(df)),
                 random_state=self.random_seed,

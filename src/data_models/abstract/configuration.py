@@ -6,6 +6,7 @@ type ConfigurationValue = (
     str
     | float
     | int
+    | bool
     | Path
     | tuple[str, ...]
     | list["ConfigurationValue"]
