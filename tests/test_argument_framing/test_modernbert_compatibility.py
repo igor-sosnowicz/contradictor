@@ -93,14 +93,14 @@ def test_retrain_if_changed_differences_reports_only_changed_fields() -> None:
     )
     remote = TrainingConfig(
         strategy="extended-lora-and-head",
-        max_samples_per_split=0,
+        max_samples_per_split=None,
     )
 
     differences = retrain_if_changed_differences(requested, remote)
 
     assert set(differences) == {"strategy", "max_samples_per_split"}
     assert differences["strategy"] == ("head-only", "extended-lora-and-head")
-    assert differences["max_samples_per_split"] == (100, 0)
+    assert differences["max_samples_per_split"] == (100, None)
 
 
 def test_remote_training_metadata_round_trip(tmp_path: Path) -> None:
@@ -123,7 +123,7 @@ def test_proof_of_concept_mode_forces_max_samples_per_split() -> None:
     """Test that proof-of-concept mode records the subsampled training data."""
     framer = ModernBertFramer(
         dataset=ArgumentFramingDataset(),
-        training_config=TrainingConfig(max_samples_per_split=0),
+        training_config=TrainingConfig(max_samples_per_split=None),
         proof_of_concept_mode=True,
     )
 
@@ -134,7 +134,7 @@ def test_max_samples_per_split_changes_training_directory() -> None:
     """Test that full-data and proof-of-concept models use distinct directories."""
     full_framer = ModernBertFramer(
         dataset=ArgumentFramingDataset(),
-        training_config=TrainingConfig(max_samples_per_split=0),
+        training_config=TrainingConfig(max_samples_per_split=None),
     )
     poc_framer = ModernBertFramer(
         dataset=ArgumentFramingDataset(),

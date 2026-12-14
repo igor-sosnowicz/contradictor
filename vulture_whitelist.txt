@@ -78,3 +78,6 @@ requires_grad
 Any
 check_health
 find_contradictions
+
+# Logging configuration is implemented in src/utils/logging.py.
+setup_logging

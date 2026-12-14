@@ -126,16 +126,28 @@ class XGBoostEvidenceExtractor(BaseXGBoostExtractor):
             random_state=cfg.random_state,
             n_jobs=cfg.n_jobs,
         )
-        model.fit(
-            X,
-            y,
+        model.fit(X, y)
+
+        X_train = X
+        y_train = y.to_numpy()
+        test_df = self._dataset.get_evidence_split(
+            SubsetName.TESTING,
         )
+        X_test = self._create_features(
+            test_df["claim"].astype(str).tolist(),
+            test_df["evidence"].astype(str).tolist(),
+        )
+        y_test = test_df["is_evidence"].astype("int32").to_numpy()
+        self._log_model_metrics(
+            model=model,
+            train_data=(X_train, y_train),
+            test_data=(X_test, y_test),
+            threshold=self._config.threshold.evidence,
+        )
+        self._save_training_metrics()
         self._model = model
         with self.PATH_TO_MODEL.open("wb") as file:
-            pickle.dump(
-                model,
-                file,
-            )
+            pickle.dump(model, file)
         return model
 
     async def extract_evidence(

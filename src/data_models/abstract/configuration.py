@@ -8,7 +8,8 @@ type ConfigurationValue = (
     | int
     | bool
     | Path
-    | None
     | tuple[str, ...]
+    | list["ConfigurationValue"]
     | dict[str, "ConfigurationValue"]
+    | None
 )

@@ -197,7 +197,9 @@ class ModernBertTrainer:
         )
 
     async def _prepare_dataset(
-        self, dataset: ArgumentFramingDataset, max_samples: int
+        self,
+        dataset: ArgumentFramingDataset,
+        max_samples: int | None,
     ) -> DatasetDict:
         await dataset.prepare()
         features = Features(
