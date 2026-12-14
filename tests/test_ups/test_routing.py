@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src.paths import paths
-from src.paths.router import INTERACTIVE_SLICE, PathRouter
+from src.utils.ups import path_router
+from src.utils.ups.router import INTERACTIVE_SLICE, PathRouter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -27,10 +27,10 @@ def test_routing_shape_is_root_slice_subpath(
     root_property: str,
 ) -> None:
     """Every getter must resolve to `<root>/<module_slice>/<subpath>`."""
-    resolved = getattr(paths, getter_name)(
+    resolved = getattr(path_router, getter_name)(
         "metrics.parquet", target_module="search_module"
     )
-    root = getattr(paths, root_property)
+    root = getattr(path_router, root_property)
 
     assert resolved == root / "search_module" / "metrics.parquet"
     assert resolved.parent.is_dir()
@@ -40,19 +40,21 @@ def test_caller_slice_comes_from_the_repo_relative_path() -> None:
     """
     A call from a real repo file derives its slice by stack inspection.
 
-    This test file lives at `tests/test_paths/…`, so the first repo-relative
+    This test file lives at `tests/test_ups/…`, so the first repo-relative
     component — the slice — is `tests`.
     """
-    resolved = paths.get_cache_path("probe.json", is_file=True)
+    resolved = path_router.get_cache_path("probe.json", is_file=True)
 
-    assert resolved == paths.cache_root / "tests" / "probe.json"
+    assert resolved == path_router.cache_root / "tests" / "probe.json"
 
 
 def test_target_module_overrides_the_caller_slice() -> None:
     """An explicit `target_module` wins over stack inspection."""
-    resolved = paths.get_cache_path("checkpoint.pt", target_module="argument_detection")
+    resolved = path_router.get_cache_path(
+        "checkpoint.pt", target_module="argument_detection"
+    )
 
-    assert resolved == paths.cache_root / "argument_detection" / "checkpoint.pt"
+    assert resolved == path_router.cache_root / "argument_detection" / "checkpoint.pt"
 
 
 def test_slice_is_the_first_component_after_src() -> None:
@@ -74,14 +76,17 @@ def test_synthetic_frame_falls_back_to_interactive() -> None:
     """A frame whose `__file__` is not a real file attributes to `interactive`."""
 
     def caller() -> Path:
-        return paths.get_tmp_path("probe.json", is_file=True)
+        return path_router.get_tmp_path("probe.json", is_file=True)
 
-    synthetic_globals = {"__file__": "/nonexistent/synthetic_frame.py", "paths": paths}
+    synthetic_globals = {
+        "__file__": "/nonexistent/synthetic_frame.py",
+        "path_router": path_router,
+    }
     synthetic_caller = types.FunctionType(caller.__code__, synthetic_globals)
 
     resolved = synthetic_caller()
 
-    assert resolved == paths.tmp_root / INTERACTIVE_SLICE / "probe.json"
+    assert resolved == path_router.tmp_root / INTERACTIVE_SLICE / "probe.json"
     assert resolved.parent.is_dir()
 
 
@@ -96,34 +101,35 @@ def test_frames_outside_the_repo_are_skipped() -> None:
     """
 
     def caller() -> Path:
-        return paths.get_data_path("probe.json", is_file=True)
+        return path_router.get_data_path("probe.json", is_file=True)
 
-    synthetic_globals = {"__file__": inspect.__file__, "paths": paths}
+    synthetic_globals = {"__file__": inspect.__file__, "path_router": path_router}
     synthetic_caller = types.FunctionType(caller.__code__, synthetic_globals)
 
     resolved = synthetic_caller()
 
-    assert resolved == paths.data_root / "tests" / "probe.json"
+    assert resolved == path_router.data_root / "tests" / "probe.json"
 
 
 def test_python_dash_c_caller_falls_back_to_interactive(tmp_path: Path) -> None:
     """
     A `python -c` caller has no file context and resolves the `interactive` slice.
 
-    All three roots are injected via `initialise()`, so the script never
-    reads a configuration file and the CWD cannot influence the result.
+    All three roots are injected via `path_router.initialise()`, so the
+    script never reads a configuration file and the CWD cannot influence
+    the result.
     """
     data_root, cache_root, tmp_root = tmp_path / "d", tmp_path / "c", tmp_path / "t"
     script = f"""\
 import sys; sys.path.insert(0, {str(REPO_ROOT)!r})
 from pathlib import Path
-from src.paths import initialise, paths
-initialise(
+from src.utils.ups import path_router
+path_router.initialise(
     data_root=Path({str(data_root)!r}),
     cache_root=Path({str(cache_root)!r}),
     tmp_root=Path({str(tmp_root)!r}),
 )
-print(paths.get_data_path('probe.json', is_file=True))
+print(path_router.get_data_path('probe.json', is_file=True))
 """
 
     result = subprocess.run(  # noqa: S603 Intended subprocess test, not a security issue.
@@ -140,15 +146,15 @@ print(paths.get_data_path('probe.json', is_file=True))
 
 def test_subpath_empty_names_the_slice_directory() -> None:
     """`subpath=""` resolves to and creates the module slice directory itself."""
-    resolved = paths.get_tmp_path(target_module="search_module")
+    resolved = path_router.get_tmp_path(target_module="search_module")
 
-    assert resolved == paths.tmp_root / "search_module"
+    assert resolved == path_router.tmp_root / "search_module"
     assert resolved.is_dir()
 
 
 def test_file_suffix_creates_only_the_parent_directory() -> None:
     """A final segment with a suffix is a file: only its parent is created."""
-    resolved = paths.get_cache_path(
+    resolved = path_router.get_cache_path(
         "sub/out.json", target_module="search_module", is_file=True
     )
 
@@ -158,6 +164,6 @@ def test_file_suffix_creates_only_the_parent_directory() -> None:
 
 def test_no_suffix_creates_the_directory_itself() -> None:
     """A final segment without a suffix is a directory: it is created."""
-    resolved = paths.get_cache_path("sub/results", target_module="search_module")
+    resolved = path_router.get_cache_path("sub/results", target_module="search_module")
 
     assert resolved.is_dir()

@@ -21,9 +21,9 @@ from src.data_models.data_models import (
     FramedArgument,
     SubsetName,
 )
-from src.paths import paths
 from src.utils.errors import ModelNotTrainedError, NotPreparedError
 from src.utils.timer import Timer
+from src.utils.ups import path_router
 
 
 class XGBoostFrameClassifier(ArgumentFramer):
@@ -50,8 +50,8 @@ class XGBoostFrameClassifier(ArgumentFramer):
             configuration (XGBoostConfig | None): Internal configuration of the XGBoost
                 and TF-IDF vectoriser models. None means default values will be used.
         """
-        self.path_to_model = paths.model_path("xgboost_frame_classifier.pkl")
-        self.path_to_vectorizer = paths.model_path("tfidf_vectorizer.pkl")
+        self.path_to_model = path_router.model_path("xgboost_frame_classifier.pkl")
+        self.path_to_vectorizer = path_router.model_path("tfidf_vectorizer.pkl")
         self._model = self._load()
         self._vectorizer = self._load_vectorizer()
         self._dataset = dataset

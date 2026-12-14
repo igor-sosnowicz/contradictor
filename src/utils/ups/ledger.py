@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.paths.core import PathRoot
+from src.utils.ups.core import PathRoot
 
 
 @dataclass(frozen=True)
@@ -67,6 +67,6 @@ class GrantLedger:
         raise ValueError(message)
 
     def clear(self) -> None:
-        """Drop all grants and claims (roots changed; grants are stale)."""
+        """Drop all grants and claims (roots changed / grants are stale)."""
         self._grants.clear()
         self._claims.clear()

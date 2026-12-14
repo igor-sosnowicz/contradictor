@@ -9,7 +9,7 @@ import pytest
 from anyio import Path as AsyncPath
 
 from src.benchmark.benchmark import BenchmarkMetrics
-from src.paths import paths
+from src.utils.ups import path_router
 from tests.test_benchmark.utils import load_latest_benchmark_result, validate_result
 
 
@@ -45,7 +45,7 @@ def test_save_results_writes_expected_keys() -> None:
     )
 
     # Same slice and subpath the command writes to.
-    files = list(paths.get_data_path("benchmark_results", "benchmark").iterdir())
+    files = list(path_router.get_data_path("benchmark_results", "benchmark").iterdir())
     assert len(files) == 1
 
     result = json.loads(files[0].read_text())
@@ -94,7 +94,7 @@ async def test_perform_benchmark_returns_metrics(
 
     assert metrics == expected_metrics
 
-    results_directory = paths.get_data_path("benchmark_results", "benchmark")
+    results_directory = path_router.get_data_path("benchmark_results", "benchmark")
     files = [f async for f in AsyncPath(results_directory).iterdir()]
     assert len(files) == 1
     result = json.loads(await files[0].read_text())
@@ -121,7 +121,7 @@ def test_save_results_requires_all_metadata_fields() -> None:
         start_datetime=start_datetime,
     )
 
-    files = list(paths.get_data_path("benchmark_results", "benchmark").iterdir())
+    files = list(path_router.get_data_path("benchmark_results", "benchmark").iterdir())
     assert len(files) == 1
 
     result = json.loads(files[0].read_text())

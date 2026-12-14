@@ -36,22 +36,27 @@ class Configuration(BaseModel):
     # Forbid extra parameters absent from the configuration.
     model_config = ConfigDict(extra="forbid")
 
-    # Default models.
-    transformer_nli_model: str = "tasksource/ModernBERT-base-nli"
+    # Persistent application data.
+    data_directory: Path = directories.user_data_path
 
     # Cached data that can be regenerated.
     cache_directory: Path = directories.user_cache_path
 
-    # Persistent application data.
-    data_directory: Path = directories.user_data_path
+    # Root of the models directory, where model artefacts such as weights
+    # and tokenisers are stored.
+    # NOTE: this should not be set explicitly in configuration. It is
+    # derived from the roots. Only roots can be set explicitly.
+    models_directory: Path = directories.user_data_path / "models"
 
     # Ephemeral application files that may be discarded by the OS between runs.
     tmp_directory: Path = Path(tempfile.gettempdir()) / f"Contradictor-{getuser()}"
 
+    # Default models.
+    transformer_nli_model: str = "tasksource/ModernBERT-base-nli"
+
     # A sub-directory of the data directory storing raw versions of downloaded datasets.
     raw_dataset_subdirectory: str = "raw_datasets"
     preprocessed_dataset_subdirectory: str = "processed_dataset"
-    model_subdirectory: str = "models"
 
     xgboost_extractor: XGBoostExtractorConfig = XGBoostExtractorConfig()
 
@@ -116,6 +121,12 @@ class Configuration(BaseModel):
         50_000,
         gt=1,
     )
+
+    @pydantic.model_validator(mode="after")
+    def derive_models_directory(self) -> "Configuration":
+        """Keep `models_directory` under the data root, set or not."""
+        self.models_directory = self.data_directory / self.models_directory.name
+        return self
 
 
 def load_configuration(file: Path | None) -> Configuration:

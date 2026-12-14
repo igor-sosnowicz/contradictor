@@ -79,7 +79,7 @@ class CacheConfig(BaseModel):
     enabled: bool = True
     ttl_seconds: int = Field(default=7 * 24 * 60 * 60, ge=1)
     # No default on purpose: Caller decides where the cache lives.
-    # Src (or prod) passes `paths.get_cache_path()` at the composition root,
+    # Src (or prod) passes `path_router.get_cache_path()` at the composition root,
     # Tests pass their own directory, so this model never reads global state.
     directory: str
     version: str = "v1"

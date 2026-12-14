@@ -12,7 +12,7 @@ from src.argument_detection.argument_detection_dataset import ArgumentDetectionD
 from src.argument_detection.config import ThresholdConfig
 from src.argument_detection.xgboost_claim_extractor import XGBoostClaimExtractor
 from src.data_models.data_models import SubsetName
-from src.paths import initialise, paths
+from src.utils.ups import path_router
 
 
 class MiniIntegrationDataset(ArgumentDetectionDataset):
@@ -65,14 +65,18 @@ def isolated_ml_env(tmp_path: Path) -> Iterator[Path]:
     """
     Create an isolated filesystem environment with a test XGBoost model.
 
-    All three path roots are redirected into pytest's temporary tree through
-    `initialise()` — the single sanctioned injection point — and
-    the previous roots are restored afterwards, mirroring `tests/conftest.py`.
-    The model is trained using the real embedder and XGBoost classifier. All
-    model artifacts are written to pytest's temporary directory.
+    All three path roots are redirected into pytest's temporary tree
+    through `path_router.initialise()`. The previous roots are restored
+    after the test, also when preparation fails. The model is trained
+    using the real embedder and XGBoost classifier. All model artifacts
+    are written to pytest's temporary directory.
     """
-    saved = (paths.data_root, paths.cache_root, paths.tmp_root)
-    initialise(
+    saved = {
+        "data_root": path_router.data_root,
+        "cache_root": path_router.cache_root,
+        "tmp_root": path_router.tmp_root,
+    }
+    path_router.initialise(
         data_root=tmp_path,
         cache_root=tmp_path / "cache",
         tmp_root=tmp_path / "tmp",
@@ -112,7 +116,7 @@ def isolated_ml_env(tmp_path: Path) -> Iterator[Path]:
 
         yield tmp_path
     finally:
-        initialise(data_root=saved[0], cache_root=saved[1], tmp_root=saved[2])
+        path_router.initialise(**saved)
 
 
 async def test_claim_extractor_e2e_flow(isolated_ml_env: Path) -> None:

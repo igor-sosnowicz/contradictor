@@ -32,10 +32,10 @@ from src.data_models.data_models import (
     StyledFramedArgument,
     SubsetName,
 )
-from src.paths import paths
 from src.utils.errors import NotPreparedError
 from src.utils.logger import logger
 from src.utils.timer import Timer
+from src.utils.ups import path_router
 
 
 class _MLPConfigs(NamedTuple):
@@ -110,7 +110,7 @@ class MLPEncoder(ArgumentEncoder):
         """Path to the saved encoder for the current input/output dimensionality."""
         if self._input_dimensions is None:
             return None
-        return paths.model_path(
+        return path_router.model_path(
             mlp_encoder_filename(self._input_dimensions, self._output_dimensions)
         )
 

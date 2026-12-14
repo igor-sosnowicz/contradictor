@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.paths import paths
+from src.utils.ups import path_router
 
 INSIDE_ROOT = "must stay inside its root"
 FORWARD_SLASH = "must use '/'"
@@ -28,7 +28,7 @@ SINGLE_SEGMENT = "single path segment"
 def test_getters_reject_non_portable_subpaths(subpath: str, reason: str) -> None:
     """Every sliced getter passes its subpath through the portability guards."""
     with pytest.raises(ValueError, match=reason):
-        paths.get_data_path(subpath, target_module="search_module")
+        path_router.get_data_path(subpath, target_module="search_module")
 
 
 @pytest.mark.parametrize(
@@ -47,7 +47,7 @@ def test_getters_reject_non_portable_subpaths(subpath: str, reason: str) -> None
 def test_dynamic_names_must_be_single_portable_segments(name: str, reason: str) -> None:
     """A dynamic name is sanitised, then held to exactly one portable segment."""
     with pytest.raises(ValueError, match=reason):
-        paths.model_path(name)
+        path_router.model_path(name)
 
 
 @pytest.mark.parametrize(
@@ -59,9 +59,9 @@ def test_dynamic_names_must_be_single_portable_segments(name: str, reason: str) 
 )
 def test_dynamic_names_sanitise_spaces_and_hyphens(raw: str, sanitised: str) -> None:
     """The documented normalisation must keep working for real dataset names."""
-    resolved = paths.raw_dataset_path(raw)
+    resolved = path_router.raw_dataset_path(raw)
 
-    assert resolved == paths.data_root / "raw_datasets" / sanitised
+    assert resolved == path_router.data_root / "raw_datasets" / sanitised
     assert resolved.is_dir()
 
 
@@ -82,11 +82,11 @@ def test_target_module_must_be_a_single_portable_segment(
 ) -> None:
     """The cross-module override is guarded like a dynamic name."""
     with pytest.raises(ValueError, match=reason):
-        paths.get_cache_path(target_module=target_module)
+        path_router.get_cache_path(target_module=target_module)
 
 
 def test_dynamic_names_do_not_leak_into_slices() -> None:
     """A sanitised dynamic name resolves under the shared directory, not a slice."""
-    resolved = paths.model_path("frame classifier")
+    resolved = path_router.model_path("frame classifier")
 
-    assert resolved == paths.data_root / "models" / "frame_classifier"
+    assert resolved == path_router.data_root / "models" / "frame_classifier"

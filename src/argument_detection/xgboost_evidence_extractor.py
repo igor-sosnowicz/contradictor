@@ -13,8 +13,8 @@ from src.argument_detection.base_xgboost_extractor import (
     BaseXGBoostExtractor,
 )
 from src.data_models.data_models import SubsetName
-from src.paths import paths
 from src.utils.errors import ModelNotTrainedError
+from src.utils.ups import path_router
 
 
 class XGBoostEvidenceExtractor(BaseXGBoostExtractor):
@@ -52,7 +52,7 @@ class XGBoostEvidenceExtractor(BaseXGBoostExtractor):
             model_name="xgboost_evidence_extractor.json",
             proof_of_concept_mode=proof_of_concept_mode,
         )
-        self.path_to_model = paths.model_path("xgboost_evidence_extractor.pkl")
+        self.path_to_model = path_router.model_path("xgboost_evidence_extractor.pkl")
 
     def _get_max_samples(self) -> int:
         """

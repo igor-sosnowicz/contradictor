@@ -11,8 +11,8 @@ import pandas as pd
 from src.configuration import config
 from src.data_models.abstract.dataset import Dataset
 from src.data_models.data_models import SubsetName
-from src.paths import paths
 from src.utils.logger import logger
+from src.utils.ups import path_router
 
 
 class UrlDataset(Dataset):
@@ -54,7 +54,9 @@ class UrlDataset(Dataset):
         await self._download_raw_datasets_if_missing()
         datasets = self._transform()
         if not datasets:
-            self._splits_path = paths.processed_dataset_path(self.processed_folder_name)
+            self._splits_path = path_router.processed_dataset_path(
+                self.processed_folder_name
+            )
             return self._splits_path
         self._splits_path = self._merge_datasets(datasets)
         return self._splits_path
@@ -108,7 +110,7 @@ class UrlDataset(Dataset):
         """Merge and save processed dataset splits."""
         merged_data = self._combine_subsets(extracted_data)
 
-        processed_dataset_path = paths.processed_dataset_path(
+        processed_dataset_path = path_router.processed_dataset_path(
             self.processed_folder_name
         )
 

@@ -37,8 +37,8 @@ from src.data_models.data_models import (
     FramedArgument,
     InterpretativeFrame,
 )
-from src.paths import paths
 from src.utils.errors import NotPreparedError
+from src.utils.ups import path_router
 
 
 class ModernBertFramer(ArgumentFramer):
@@ -101,7 +101,7 @@ class ModernBertFramer(ArgumentFramer):
             f"modernbert-{self._training_config.retrain_if_changed_fingerprint()}"
             f"-{self._dataset.version}"
         )
-        return paths.model_directory(
+        return path_router.model_directory(
             ModernBertFramer.__name__,
             subdirectory_name,
         )

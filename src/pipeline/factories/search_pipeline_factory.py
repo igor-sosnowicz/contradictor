@@ -3,7 +3,6 @@
 from src.benchmark.golden_dataset import GoldenDatasetLoader
 from src.configuration import config
 from src.data_models.data_models import SearchPipelineImplementation
-from src.paths import paths
 from src.search_module.cleaners import NullCleaner, ReadabilityCleaner
 from src.search_module.config import (
     CacheConfig,
@@ -19,6 +18,7 @@ from src.search_module.pipeline import (
     SearchPipelineDependencies,
 )
 from src.search_module.search_engines.local_dataset import LocalDatasetSearchEngine
+from src.utils.ups import path_router
 
 
 def build_search_pipeline(
@@ -54,7 +54,7 @@ def build_search_pipeline(
                     cleaner=ReadabilityCleaner(config=CleaningConfig()),
                     downloader=HttpxDownloader(config=DownloadConfig()),
                     cache=DiskCacheBackend(
-                        config=CacheConfig(directory=str(paths.get_cache_path()))
+                        config=CacheConfig(directory=str(path_router.get_cache_path()))
                     ),
                     concurrency=ConcurrencyConfig(),
                 )
@@ -69,7 +69,7 @@ def build_search_pipeline(
                     cleaner=NullCleaner(),
                     downloader=LocalDownloader(dataset=golden_dataset),
                     cache=DiskCacheBackend(
-                        config=CacheConfig(directory=str(paths.get_cache_path()))
+                        config=CacheConfig(directory=str(path_router.get_cache_path()))
                     ),
                     concurrency=ConcurrencyConfig(),
                 )

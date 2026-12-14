@@ -10,12 +10,12 @@ from src.data_models.data_models import (
     ContradictorPipelinePreset,
     FramedArgument,
 )
-from src.paths import paths
 from src.pipeline.contradictor_pipeline import ContradictorPipeline
 from src.pipeline.factories.contradictor_pipeline_factory import (
     get_contradictor_pipeline,
 )
 from src.utils.logger import logger
+from src.utils.ups import path_router
 
 
 async def perform_benchmark() -> BenchmarkMetrics:
@@ -76,7 +76,7 @@ def _save_results(
     _uuid = str(uuid.uuid4())
     filename = f"{datetime_string}_{_uuid}.json"
     # File claim: the router creates the parent directory.
-    path = paths.get_data_path(f"benchmark_results/{filename}", is_file=True)
+    path = path_router.get_data_path(f"benchmark_results/{filename}", is_file=True)
 
     results = {
         "metrics": metrics.model_dump(),
