@@ -76,8 +76,8 @@ async def test_perform_benchmark_returns_metrics(
     mock_benchmark = MagicMock()
     mock_benchmark.calculate_metrics.return_value = expected_metrics
 
-    # Patch the factory: `perform_benchmark` builds the pipeline through it,
-    # so patching the `ContradictorPipeline` class never took effect.
+    # `perform_benchmark` builds the pipeline through the factory, so the
+    # factory is the right patch point.
     monkeypatch.setattr(
         command_module,
         "get_contradictor_pipeline",

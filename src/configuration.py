@@ -2,7 +2,6 @@
 
 import tempfile
 import tomllib
-from getpass import getuser
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -26,6 +25,7 @@ from src.data_models.data_models import (
 )
 from src.data_models.validators import validate_device_presence
 from src.utils.errors import ConfigurationError
+from src.utils.safe_segments import safe_user_segment
 
 directories = PlatformDirs("Contradictor")
 
@@ -42,14 +42,16 @@ class Configuration(BaseModel):
     # Cached data that can be regenerated.
     cache_directory: Path = directories.user_cache_path
 
+    # Ephemeral application files that may be discarded by the OS between runs.
+    tmp_directory: Path = (
+        Path(tempfile.gettempdir()) / f"Contradictor-{safe_user_segment()}"
+    )
+
     # Root of the models directory, where model artefacts such as weights
     # and tokenisers are stored.
     # NOTE: this should not be set explicitly in configuration. It is
     # derived from the roots. Only roots can be set explicitly.
     models_directory: Path = directories.user_data_path / "models"
-
-    # Ephemeral application files that may be discarded by the OS between runs.
-    tmp_directory: Path = Path(tempfile.gettempdir()) / f"Contradictor-{getuser()}"
 
     # Default models.
     transformer_nli_model: str = "tasksource/ModernBERT-base-nli"
@@ -164,7 +166,7 @@ def load_configuration(file: Path | None) -> Configuration:
         raise ConfigurationError(str(e)) from e
 
 
-def _resolve_configuration_file() -> Path | None:
+def resolve_configuration_file() -> Path | None:
     """
     Return path to config file to load, or None when none exists.
 
@@ -179,4 +181,4 @@ def _resolve_configuration_file() -> Path | None:
     return next((candidate for candidate in candidates if candidate.is_file()), None)
 
 
-config: Configuration = load_configuration(_resolve_configuration_file())
+config: Configuration = load_configuration(resolve_configuration_file())

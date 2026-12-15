@@ -57,4 +57,4 @@ async def test_contradictor_pipeline() -> None:
     results = await pipeline(text)
     assert isinstance(results, ContradictOutput)
     for result in results.pairs:
-        assert isinstance(result, ArgumentWithCounterarguments)
+        assert type(result) is ArgumentWithCounterarguments

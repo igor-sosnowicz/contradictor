@@ -84,7 +84,7 @@ def test_resolve_configuration_file_without_any_file(
         "src.configuration.directories",
         SimpleNamespace(user_config_path=tmp_path / "xdg" / "Contradictor"),
     )
-    assert src.configuration._resolve_configuration_file() is None  # pylint: disable=protected-access
+    assert src.configuration.resolve_configuration_file() is None
 
 
 def test_resolve_configuration_file_prefers_dev_worktree(
@@ -97,7 +97,7 @@ def test_resolve_configuration_file_prefers_dev_worktree(
         SimpleNamespace(user_config_path=tmp_path / "xdg" / "Contradictor"),
     )
     (tmp_path / "config.toml").write_text("", encoding="utf-8")
-    assert src.configuration._resolve_configuration_file() == Path(  # pylint: disable=protected-access
+    assert src.configuration.resolve_configuration_file() == Path(
         "./config.toml"
     )
 
@@ -114,6 +114,6 @@ def test_resolve_configuration_file_falls_back_to_platformdirs(
         "src.configuration.directories",
         SimpleNamespace(user_config_path=xdg_config),
     )
-    assert (  # pylint: disable=protected-access
-        src.configuration._resolve_configuration_file() == xdg_config / "config.toml"
+    assert (
+        src.configuration.resolve_configuration_file() == xdg_config / "config.toml"
     )

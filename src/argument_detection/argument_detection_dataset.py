@@ -503,7 +503,7 @@ class ArgumentDetectionDataset(UrlDataset):
             )
         df = filter_empty_rows(df, "sentence")
 
-        if max_samples:
+        if max_samples is not None:
             df = df.iloc[:max_samples]
         return df.reset_index(drop=True)
 
@@ -553,7 +553,7 @@ class ArgumentDetectionDataset(UrlDataset):
             & (df["evidence"].astype(str).str.strip() != "")
         ]
 
-        if max_samples:
+        if max_samples is not None:
             df = df.iloc[:max_samples]
         return df.reset_index(drop=True)
 

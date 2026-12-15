@@ -40,7 +40,7 @@ class ArgumentEncodingDataset(Dataset):
 
     def __init__(
         self,
-        max_samples: int = MAX_SAMPLES_DEFAULT,
+        max_samples: int | None = MAX_SAMPLES_DEFAULT,
         random_seed: int | None = None,
         *,
         proof_of_concept_mode: bool = False,
@@ -49,7 +49,8 @@ class ArgumentEncodingDataset(Dataset):
         Initialise the argument encoding dataset.
 
         Args:
-            max_samples (int): Maximum number of FEVER arguments to load.
+            max_samples (int | None): Maximum number of FEVER arguments to
+                load. If None, all arguments are loaded.
                 In every split of the dataset, arguments create N^2 rows.
                 For example, training split with 10 samples results in 100 rows.
                 Leave it unchanged if `proof_of_concept_mode` is provided.
@@ -178,7 +179,7 @@ class ArgumentEncodingDataset(Dataset):
 
     @staticmethod
     def load_fever_supports_pairs(
-        max_samples: int = MAX_SAMPLES_DEFAULT,
+        max_samples: int | None = MAX_SAMPLES_DEFAULT,
     ) -> list[Argument]:
         """Load FEVER dataset and return claim-evidence pairs labeled SUPPORTS."""
         ds = load_dataset("pietrolesci/nli_fever", split="train")
@@ -192,7 +193,7 @@ class ArgumentEncodingDataset(Dataset):
                     evidence=row["premise"],
                 )
             )
-            if len(pairs) >= max_samples:
+            if max_samples is not None and len(pairs) >= max_samples:
                 break
         return pairs
 
