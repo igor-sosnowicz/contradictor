@@ -28,6 +28,7 @@ from src.pipeline.factories.argument_framer_factory import build_argument_framer
 from src.style_extraction.spacy_style_extractor import SpacyStyleExtractor
 from src.utils.errors import NotPreparedError
 from src.utils.logger import logger
+from src.utils.ups import path_router
 
 
 class ArgumentEncodingDataset(Dataset):
@@ -39,7 +40,7 @@ class ArgumentEncodingDataset(Dataset):
 
     def __init__(
         self,
-        max_samples: int = MAX_SAMPLES_DEFAULT,
+        max_samples: int | None = MAX_SAMPLES_DEFAULT,
         random_seed: int | None = None,
         *,
         proof_of_concept_mode: bool = False,
@@ -48,7 +49,8 @@ class ArgumentEncodingDataset(Dataset):
         Initialise the argument encoding dataset.
 
         Args:
-            max_samples (int): Maximum number of FEVER arguments to load.
+            max_samples (int | None): Maximum number of FEVER arguments to
+                load. If None, all arguments are loaded.
                 In every split of the dataset, arguments create N^2 rows.
                 For example, training split with 10 samples results in 100 rows.
                 Leave it unchanged if `proof_of_concept_mode` is provided.
@@ -58,6 +60,7 @@ class ArgumentEncodingDataset(Dataset):
         """
         super().__init__(random_seed=random_seed)
         self.proof_of_concept_mode = proof_of_concept_mode
+        self.max_samples: int | None
         if proof_of_concept_mode:
             self.max_samples = 10
         else:
@@ -177,7 +180,7 @@ class ArgumentEncodingDataset(Dataset):
 
     @staticmethod
     def load_fever_supports_pairs(
-        max_samples: int = MAX_SAMPLES_DEFAULT,
+        max_samples: int | None = MAX_SAMPLES_DEFAULT,
     ) -> list[Argument]:
         """Load FEVER dataset and return claim-evidence pairs labeled SUPPORTS."""
         ds = load_dataset("pietrolesci/nli_fever", split="train")
@@ -191,7 +194,7 @@ class ArgumentEncodingDataset(Dataset):
                     evidence=row["premise"],
                 )
             )
-            if len(pairs) >= max_samples:
+            if max_samples is not None and len(pairs) >= max_samples:
                 break
         return pairs
 
@@ -307,11 +310,7 @@ class ArgumentEncodingDataset(Dataset):
         Returns:
             bool: True if the dataset was loaded from disk.
         """
-        candidate_path = (
-            config.data_directory
-            / config.preprocessed_dataset_subdirectory
-            / self.processed_folder_name
-        )
+        candidate_path = path_router.processed_dataset_path(self.processed_folder_name)
 
         for required_file in (
             candidate_path / "style_vectors.npz",
@@ -352,12 +351,9 @@ class ArgumentEncodingDataset(Dataset):
         if await self._load_from_disk():
             return cast("Path", self._splits_path)
 
-        self._splits_path = (
-            config.data_directory
-            / config.preprocessed_dataset_subdirectory
-            / self.processed_folder_name
+        self._splits_path = path_router.processed_dataset_path(
+            self.processed_folder_name
         )
-        self._splits_path.mkdir(parents=True, exist_ok=True)
 
         (
             styled_arguments,

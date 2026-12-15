@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final
 
-from src.benchmark.command import BENCHMARK_RESULTS_DIR
+from src.configuration import config
 
 
 def _to_second_since_unix(filename: str) -> int:
@@ -99,18 +99,20 @@ def validate_result(data: dict) -> None:
 
 
 def load_latest_benchmark_result(
-    results_directory: Path = BENCHMARK_RESULTS_DIR,
+    results_directory: Path | None = None,
 ) -> dict:
     """
     Load the most recent benchmark result file from the results directory.
 
     Args:
-        results_directory (Path): Directory containing benchmark result files.
-            Defaults to `BENCHMARK_RESULTS_DIR`.
+        results_directory (Path | None): Directory containing benchmark
+            result files. Defaults to the production results directory.
 
     Returns:
         dict: Parsed JSON content of the latest benchmark result file.
     """
+    if results_directory is None:
+        results_directory = config.data_directory / "benchmark" / "benchmark_results"
     assert results_directory.is_dir()
 
     latest_timestamp = 0

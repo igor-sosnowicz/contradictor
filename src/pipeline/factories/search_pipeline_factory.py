@@ -18,6 +18,7 @@ from src.search_module.pipeline import (
     SearchPipelineDependencies,
 )
 from src.search_module.search_engines.local_dataset import LocalDatasetSearchEngine
+from src.utils.ups import path_router
 
 
 def build_search_pipeline(
@@ -52,7 +53,9 @@ def build_search_pipeline(
                     search_engine=DDGSearchEngine(config=SearchConfig()),
                     cleaner=ReadabilityCleaner(config=CleaningConfig()),
                     downloader=HttpxDownloader(config=DownloadConfig()),
-                    cache=DiskCacheBackend(config=CacheConfig()),
+                    cache=DiskCacheBackend(
+                        config=CacheConfig(directory=str(path_router.get_cache_path()))
+                    ),
                     concurrency=ConcurrencyConfig(),
                 )
             )
@@ -65,7 +68,9 @@ def build_search_pipeline(
                     search_engine=LocalDatasetSearchEngine(dataset=golden_dataset),
                     cleaner=NullCleaner(),
                     downloader=LocalDownloader(dataset=golden_dataset),
-                    cache=DiskCacheBackend(config=CacheConfig()),
+                    cache=DiskCacheBackend(
+                        config=CacheConfig(directory=str(path_router.get_cache_path()))
+                    ),
                     concurrency=ConcurrencyConfig(),
                 )
             )
