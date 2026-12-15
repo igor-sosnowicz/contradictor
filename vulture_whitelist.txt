@@ -86,3 +86,9 @@ find_contradictions
 
 # Logging configuration is implemented in src/utils/logging.py.
 setup_logging
+
+# Pydantic calls model validators during an object initialisation.
+Configuration.derive_models_directory
+
+# Resolved dynamically via getattr in test_ups/test_collisions.py.
+PathRouter.cache_path

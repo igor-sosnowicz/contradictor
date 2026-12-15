@@ -29,8 +29,8 @@ def link_roots(repo_root: Path | None = None) -> list[tuple[Path, Path]]:
     name raises instead of being overwritten.
 
     Args:
-        repo_root (Path): Directory that receives the links directory. The
-            repository root detected from this file is used when omitted.
+        repo_root (Path | None): Directory that receives the links directory.
+            The repository root detected from this file is used when omitted.
 
     Returns:
         list[tuple[Path, Path]]: Link and target pairs.

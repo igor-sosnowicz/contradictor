@@ -46,7 +46,7 @@ class PathRouter:
 
     def __init__(self) -> None:
         """Initialise the router with lazily resolved, unclaimed roots."""
-        global _is_router_instantiated  # noqa: PLW0603, Module-level singleton flag.
+        global _is_router_instantiated  # noqa: PLW0603  # pylint: disable=global-statement
         if _is_router_instantiated:
             message = (
                 "PathRouter is a singleton and was already instantiated. "
@@ -423,6 +423,21 @@ class PathRouter:
         attributed to the `shared` pseudo-slice, not to the caller's slice,
         because these locations are shared by design.
 
+        Args:
+            root_kind (PathRoot): Root the resolved path is anchored at.
+            subdirectory (str | None): Shared subdirectory under the root.
+                None places the sanitised name directly under the root.
+            name (str): Dynamic name, sanitised before use.
+            is_file (bool): Whether the path names a file. A file path
+                claims and creates its parent directory, never the file
+                itself.
+            force (bool): Allow the claim when another module slice already
+                owns the target directory.
+
+        Returns:
+            Path: The resolved path, whose directory exists by the time the
+            call returns.
+
         Examples:
             >>> from pathlib import Path
             >>> from tempfile import gettempdir
@@ -432,27 +447,29 @@ class PathRouter:
             ...     cache_root=Path(gettempdir()) / "ups-doctest-cache",
             ... )
             >>> path_router._dynamic(
-            ...     PathRoot.DATA, "raw_datasets", "fever glue",
-            ...     is_file=False, force=False,
+            ...     PathRoot.DATA,
+            ...     "raw_datasets",
+            ...     "fever glue",
+            ...     is_file=False,
+            ...     force=False,
             ... ).relative_to(Path(gettempdir()))
             PosixPath('ups-doctest-data/raw_datasets/fever_glue')
             >>> path_router._dynamic(
-            ...     PathRoot.CACHE, None, "web pages",
-            ...     is_file=False, force=False,
+            ...     PathRoot.CACHE,
+            ...     None,
+            ...     "web pages",
+            ...     is_file=False,
+            ...     force=False,
             ... ).relative_to(Path(gettempdir()))
             PosixPath('ups-doctest-cache/web_pages')
-            >>> path_router.initialise(
-            ...     data_root=saved[0], cache_root=saved[1]
-            ... )
+            >>> path_router.initialise(data_root=saved[0], cache_root=saved[1])
         """
         parts: tuple[str, ...] = ()
         if subdirectory is not None:
             single_segment(subdirectory)
             parts = (subdirectory,)
 
-        resolved = self._root_for(root_kind).joinpath(
-            *parts, self._sanitised(name)
-        )
+        resolved = self._root_for(root_kind).joinpath(*parts, self._sanitised(name))
         return self._grant(
             root_kind, SHARED_SLICE, resolved, is_file=is_file, force=force
         )

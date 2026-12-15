@@ -25,3 +25,7 @@ data/
 
 # Root symlinks
 /symlinks/
+
+# Test-generated artefacts (confusion matrices and friends).
+logs/
+

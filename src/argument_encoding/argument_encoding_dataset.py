@@ -60,6 +60,7 @@ class ArgumentEncodingDataset(Dataset):
         """
         super().__init__(random_seed=random_seed)
         self.proof_of_concept_mode = proof_of_concept_mode
+        self.max_samples: int | None
         if proof_of_concept_mode:
             self.max_samples = 10
         else:

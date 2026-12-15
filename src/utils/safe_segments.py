@@ -15,6 +15,9 @@ def safe_user_segment() -> str:
     are illegal in path segments. Every such character becomes an underscore.
     An empty result falls back to "unknown".
 
+    Returns:
+        str: The login name safe to embed in one path segment.
+
     Examples:
         >>> re.sub(_SAFE_USER_PATTERN, "_", "do/re")
         'do_re'
