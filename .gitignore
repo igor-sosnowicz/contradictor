@@ -22,3 +22,6 @@ data/
 
 # Cache
 .cache/
+
+# Secrets
+openrouter_api_key.txt

@@ -1,0 +1,10 @@
+transformer_nli_model = "tasksource/ModernBERT-base-nli"
+argument_extractor = "xgboost"
+counterargument_candidates_limit = 100
+
+log_level = "debug"
+reference_text_max_characters = 50_000
+
+api_host = "0.0.0.0"
+cache_directory = "/root/.cache/Contradictor"
+data_directory = "/root/.local/share/Contradictor"

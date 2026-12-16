@@ -1,0 +1,39 @@
+services:
+  contradictor:
+    build: .
+    environment:
+      PYTHONPATH: "/contradictor"
+      # Persist caches in the mounted `contradictor_cache` volume.
+      UV_CACHE_DIR: "/contradictor/.cache/uv"
+      HF_HOME: "/contradictor/.cache/huggingface"
+    volumes:
+      - ./data:/contradictor/data
+      - ./docker_config.toml:/contradictor/config.toml:ro
+      - contradictor_cache:/contradictor/.cache
+      - /home/igor/.cache/Contradictor:/root/.cache/Contradictor
+      - /home/igor/.local/share/Contradictor:/root/.local/share/Contradictor
+
+    ports:
+      - 5555:5555
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:5555/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      # Cold start (dataset generation + model training) can take tens of minutes.
+      start_period: 60m
+      start_interval: 10s
+
+volumes:
+  contradictor_cache:
+
+    # TODO: 2) GPU
+    # image: nvidia/cuda:12.9.0-base-ubuntu22.04
+    # command: nvidia-smi
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
