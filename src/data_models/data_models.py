@@ -108,7 +108,7 @@ class StyledFramedArgument(FramedArgument):
         raise TypeError(f"Unsupported type for `style_vector`: {type(value)}")
 
     @field_serializer("style_vector")
-    def _serialize_style_vector(self, value: np.ndarray) -> list:
+    def _serialise_style_vector(self, value: np.ndarray) -> list:
         return value.tolist()
 
     @classmethod

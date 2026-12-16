@@ -102,6 +102,15 @@ class Configuration(BaseModel):
         gt=0,
     )
 
+    max_nli_merge_pairs: int = Field(
+        1000,
+        description=(
+            "A maximum number of argument-counterargument pairs sent to NLI "
+            "during claim merging. Arguments above this budget are dropped."
+        ),
+        gt=0,
+    )
+
     log_level: Literal["debug", "info", "warning", "error", "critical"] = "debug"
 
     api_host: str = Field("127.0.0.1", min_length=3)
@@ -138,3 +147,12 @@ def load_configuration(file: Path) -> Configuration:
 
 
 config: Configuration = load_configuration(Path("./config.toml"))
+
+# Propagate the top-level random_seed into XGBoost sub-configs when they are not
+# set explicitly in the configuration file.
+if config.xgboost_extractor.dataset.random_state is None:
+    config.xgboost_extractor.dataset.random_state = config.random_seed
+if config.xgboost_extractor.training.random_state is None:
+    config.xgboost_extractor.training.random_state = config.random_seed
+if config.xgboost_extractor.optuna.seed is None:
+    config.xgboost_extractor.optuna.seed = config.random_seed

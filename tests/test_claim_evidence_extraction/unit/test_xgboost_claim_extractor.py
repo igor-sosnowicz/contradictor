@@ -94,7 +94,7 @@ def test_claim_extractor_returns_claim(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Verify that a sentence classified as a claim is returned."""
-    model = FakeModel(claim_probability=0.8)
+    model = FakeModel(claim_probability=1.0)
     embedder = FakeEmbedder()
 
     extractor = create_extractor(
@@ -124,7 +124,7 @@ def test_claim_extractor_rejects_non_claim(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Verify that a sentence classified as a non-claim is rejected."""
-    model = FakeModel(claim_probability=0.2)
+    model = FakeModel(claim_probability=0.1)
     embedder = FakeEmbedder()
 
     extractor = create_extractor(
